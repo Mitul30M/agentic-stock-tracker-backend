@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     # Finnhub
     finnhub_api_key: str = Field(..., alias="FINNHUB_API_KEY")
 
+    # Pushover
+    pushover_app_token: str = Field(..., alias="PUSHOVER_APP_TOKEN")
+    pushover_user_api_key: str = Field(..., alias="PUSHOVER_USER_API_KEY")
+
     # Models
     orchestrator_model: str = Field(..., alias="ORCHESTRATOR_MODEL")
     data_model: str = Field(..., alias="DATA_MODEL")
