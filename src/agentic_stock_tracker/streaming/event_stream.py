@@ -1,0 +1,114 @@
+from __future__ import annotations
+from collections.abc import AsyncIterator
+from agents import RunResultStreaming
+from openai.types.responses import ResponseTextDeltaEvent
+
+from agentic_stock_tracker.streaming.events import (
+    AgentCompletedEvent,
+    AgentHandoffEvent,
+    AgentStartedEvent,
+    DoneEvent,
+    ErrorEvent,
+    FinalOutputEvent,
+    StatusEvent,
+    TextDeltaEvent,
+    ToolCallEvent,
+    ToolResultEvent,
+)
+from agentic_stock_tracker.agents_def import ORCHESTRATOR_AGENT_NAME
+
+async def stream_agent_events(
+    result: RunResultStreaming,
+) -> AsyncIterator:
+    """
+    Converts OpenAI Agents SDK events into internal stream events.
+
+    This layer is intentionally independent of the frontend protocol.
+    """
+
+    current_agent = ORCHESTRATOR_AGENT_NAME
+
+    yield StatusEvent("Initializing stock analysis workflow...")
+    yield AgentStartedEvent(current_agent)
+
+    try:
+        async for event in result.stream_events():
+
+            event_type = getattr(event, "type", "")
+
+            # Streaming LLM text
+            if (
+                event_type == "raw_response_event"
+                and isinstance(event.data, ResponseTextDeltaEvent)
+            ):
+                yield TextDeltaEvent(
+                    agent=current_agent,
+                    delta=event.data.delta,
+                )
+                continue
+
+            # Agent updated (handoff)
+            if event_type == "agent_updated_stream_event":
+
+                previous_agent = current_agent
+                current_agent = event.new_agent.name
+
+                yield AgentHandoffEvent(
+                    from_agent=previous_agent,
+                    to_agent=current_agent,
+                )
+
+                yield AgentStartedEvent(current_agent)
+
+                continue
+
+            # Tool call started
+            if event_type == "run_item_stream_event":
+
+                item = getattr(event, "item", None)
+
+                if item is None:
+                    continue
+
+                item_type = getattr(item, "type", "")
+
+                if item_type == "tool_call_item":
+
+                    yield ToolCallEvent(
+                        agent=current_agent,
+                        tool=item.raw_item.name,
+                        arguments=item.raw_item.arguments,
+                    )
+
+                    continue
+
+                if item_type == "tool_call_output_item":
+
+                    yield ToolResultEvent(
+                        agent=current_agent,
+                        tool=item.raw_item.name,
+                        result=item.raw_item.output,
+                    )
+
+                    continue
+
+                if item_type == "message_output_item":
+
+                    yield AgentCompletedEvent(current_agent)
+
+                    continue
+
+        # Final structured output
+        if result.final_output is not None:
+            yield FinalOutputEvent(result.final_output)
+
+        yield DoneEvent()
+
+    except Exception as exc:
+
+        yield ErrorEvent(
+            message=str(exc),
+            source=current_agent,
+        )
+
+        yield DoneEvent(reason="failed")
