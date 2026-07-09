@@ -1,6 +1,11 @@
-def main():
-    print("Hello from agentic-stock-tracker-backend!")
-
+from agentic_stock_tracker.api.app import app
 
 if __name__ == "__main__":
-    main()
+    import uvicorn
+
+    uvicorn.run(
+        "agentic_stock_tracker.api.app:app",
+        host="0.0.0.0",
+        port=8000,
+        reload=True,
+    )
