@@ -10,7 +10,7 @@ import yfinance as yf
 def fetch_current_quote(
     *,
     ticker: str,
-) -> FinnhubQuote | {dict}:
+) -> FinnhubQuote | dict[str, str]:
     """
     Fetch the current live quote snapshot for a stock ticker via Finnhub.
 

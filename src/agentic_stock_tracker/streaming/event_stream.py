@@ -17,6 +17,19 @@ from agentic_stock_tracker.streaming.events import (
 )
 from agentic_stock_tracker.agents_def import ORCHESTRATOR_AGENT_NAME
 
+
+def _name_of(value: object) -> str:
+    if isinstance(value, dict):
+        name = value.get("name")
+        if isinstance(name, str):
+            return name
+
+    name = getattr(value, "name", None)
+    if isinstance(name, str):
+        return name
+
+    return str(value)
+
 async def stream_agent_events(
     result: RunResultStreaming,
 ) -> AsyncIterator:
@@ -51,7 +64,7 @@ async def stream_agent_events(
             if event_type == "agent_updated_stream_event":
 
                 previous_agent = current_agent
-                current_agent = event.new_agent.name
+                current_agent = _name_of(event.new_agent)
 
                 yield AgentHandoffEvent(
                     from_agent=previous_agent,
@@ -73,21 +86,31 @@ async def stream_agent_events(
                 item_type = getattr(item, "type", "")
 
                 if item_type == "tool_call_item":
+                    raw_item = item.raw_item
 
                     yield ToolCallEvent(
                         agent=current_agent,
-                        tool=item.raw_item.name,
-                        arguments=item.raw_item.arguments,
+                        tool=_name_of(raw_item),
+                        arguments=(
+                            raw_item.get("arguments")
+                            if isinstance(raw_item, dict)
+                            else getattr(raw_item, "arguments", None)
+                        ),
                     )
 
                     continue
 
                 if item_type == "tool_call_output_item":
+                    raw_item = item.raw_item
 
                     yield ToolResultEvent(
                         agent=current_agent,
-                        tool=item.raw_item.name,
-                        result=item.raw_item.output,
+                        tool=_name_of(raw_item),
+                        result=(
+                            raw_item.get("output")
+                            if isinstance(raw_item, dict)
+                            else getattr(raw_item, "output", None)
+                        ),
                     )
 
                     continue

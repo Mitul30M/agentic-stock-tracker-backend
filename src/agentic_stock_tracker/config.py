@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from agents import set_tracing_export_api_key
 import finnhub
 from openai import AsyncOpenAI
 from pydantic import Field
@@ -38,6 +39,9 @@ class Settings(BaseSettings):
     # Finnhub
     finnhub_api_key: str = Field(..., alias="FINNHUB_API_KEY")
 
+    # OpenAI tracing export
+    openai_api_key: str | None = Field(default=None, alias="OPENAI_API_KEY")
+
     # Pushover
     pushover_app_token: str = Field(..., alias="PUSHOVER_APP_TOKEN")
     pushover_user_api_key: str = Field(..., alias="PUSHOVER_USER_API_KEY")
@@ -65,6 +69,9 @@ def get_settings() -> Settings:
 
 
 settings = get_settings()
+
+if settings.openai_api_key:
+    set_tracing_export_api_key(settings.openai_api_key)
 
 
 ollama_client = AsyncOpenAI(

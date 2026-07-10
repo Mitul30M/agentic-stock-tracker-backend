@@ -1,9 +1,11 @@
 
-from agentic_stock_tracker.agents_def import data_agent,analysis_agent,reporting_agent
 from agents import (
     Agent,
     OpenAIChatCompletionsModel,
 )
+from agentic_stock_tracker.agents_def.analysis_agent import analysis_agent
+from agentic_stock_tracker.agents_def.data_agent import data_agent
+from agentic_stock_tracker.agents_def.reporting_agent import reporting_agent
 from agentic_stock_tracker.agents_def.prompts.orchestrator_agent import ORCHESTRATOR_AGENT_INSTRUCTIONS
 from agentic_stock_tracker.config import ollama_client,settings
 
@@ -28,7 +30,7 @@ orchestrator_agent = Agent(
     name='OrchestratorAgent',
     instructions=ORCHESTRATOR_AGENT_INSTRUCTIONS,
     model=OpenAIChatCompletionsModel(
-        model='gemma4:31b-cloud',
+        model=settings.orchestrator_model,
         openai_client=ollama_client,
     ),
     tools=[data_agent_tool, analysis_agent_tool, reporting_agent_tool],
